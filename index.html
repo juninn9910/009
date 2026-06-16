@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>육하원칙 핵심어 찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+<style>
+  /* ====== 디자인 토큰 ====== */
+  :root{
+    --paper:#f4faff;
+    --ink:#2b3a4a;
+    --who:#3f86d6;     /* 누가 */
+    --when:#9166cc;    /* 언제 */
+    --where:#2fae6e;   /* 어디서 */
+    --what:#ef8a3c;    /* 무엇을 */
+    --how:#e2649b;     /* 어떻게 */
+    --right:#2fb872;
+    --wrong:#e85a5a;
+    --tile:#ffffff;
+    --tile-edge:#d3e3f2;
+    --shadow:0 6px 0 rgba(40,70,110,.14);
+    --round:22px;
+    --font:'Gaegu','Jua',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    font-family:var(--font);
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #d7efff 0%, transparent 60%),
+      linear-gradient(180deg,#eaf6ff 0%, #fef6ea 100%);
+    min-height:100%;
+    display:flex; align-items:center; justify-content:center;
+    padding:16px;
+    overflow-x:hidden;
+  }
+  .app{
+    width:100%; max-width:560px;
+    background:var(--paper);
+    border:3px solid #cfe5f7;
+    border-radius:30px;
+    box-shadow:0 14px 40px rgba(50,90,140,.18);
+    padding:22px 20px 26px;
+    position:relative;
+  }
+  .hidden{display:none !important;}
+  h1{font-family:'Jua',var(--font); font-size:30px; margin:6px 0 4px; text-align:center; letter-spacing:-.5px;}
+  .sub{text-align:center; font-size:18px; color:#6b8198; margin-bottom:18px;}
+
+  /* ====== 입장 화면 ====== */
+  .field{margin:14px 0;}
+  .field label{display:block; font-size:19px; font-weight:700; margin-bottom:8px;}
+  input[type=text]{
+    width:100%; font-family:var(--font); font-size:24px; text-align:center;
+    padding:14px; border:3px solid var(--tile-edge); border-radius:18px; outline:none;
+    background:#fff;
+  }
+  input[type=text]:focus{border-color:var(--who);}
+  .choice-row{display:flex; gap:12px;}
+  .choice{
+    flex:1; cursor:pointer; user-select:none;
+    background:#fff; border:3px solid var(--tile-edge); border-radius:18px;
+    padding:18px 10px; text-align:center; font-size:21px; font-weight:700;
+    transition:transform .08s, border-color .15s, background .15s;
+  }
+  .choice .num{display:block; font-size:34px; font-family:'Jua',var(--font); line-height:1;}
+  .choice.sel{border-color:var(--who); background:#eaf4ff; transform:translateY(-2px);}
+  .btn{
+    display:block; width:100%; margin-top:20px; cursor:pointer; border:none;
+    font-family:'Jua',var(--font); font-size:24px; color:#fff;
+    background:linear-gradient(180deg,#56a8ef,#3f86d6);
+    padding:16px; border-radius:20px; box-shadow:var(--shadow);
+    transition:transform .08s, filter .15s;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 3px 0 rgba(40,70,110,.14);}
+  .btn:disabled{filter:grayscale(.5) opacity(.6); cursor:not-allowed;}
+
+  /* ====== 상단 바 ====== */
+  .topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .pill{font-size:17px; font-weight:700; background:#fff; border:2px solid var(--tile-edge);
+        padding:7px 14px; border-radius:999px;}
+  .stars{font-size:22px; letter-spacing:2px;}
+  .progress{height:14px; background:#e4eef8; border-radius:999px; overflow:hidden; margin-bottom:18px;}
+  .progress > i{display:block; height:100%; width:0; border-radius:999px;
+                background:linear-gradient(90deg,#7bd0a0,#2fb872); transition:width .35s;}
+
+  /* ====== 문제 ====== */
+  .q-badge{
+    display:inline-flex; align-items:center; gap:8px; font-family:'Jua',var(--font);
+    font-size:21px; color:#fff; padding:9px 18px; border-radius:999px; margin-bottom:10px;
+  }
+  .question{font-size:26px; font-weight:700; text-align:center; margin:6px 0 4px; min-height:34px;}
+  .listen{
+    display:inline-flex; align-items:center; gap:7px; cursor:pointer;
+    font-size:18px; font-weight:700; color:#3f86d6; background:#eaf4ff;
+    border:2px solid #cfe5f7; border-radius:999px; padding:8px 16px; margin:6px auto 16px;
+  }
+  .center{display:flex; justify-content:center;}
+  .sentence{
+    background:#fff; border:3px dashed #cfe0ef; border-radius:var(--round);
+    padding:18px 14px; margin-bottom:18px; text-align:center; font-size:23px; color:#5b6f82;
+  }
+  .tokens{display:flex; flex-wrap:wrap; gap:12px; justify-content:center;}
+  .token{
+    cursor:pointer; user-select:none;
+    font-family:var(--font); font-weight:700; font-size:27px;
+    background:var(--tile); color:var(--ink);
+    border:3px solid var(--tile-edge); border-radius:18px;
+    padding:14px 20px; box-shadow:var(--shadow);
+    transition:transform .08s, background .15s, border-color .15s, color .15s;
+  }
+  .token:active{transform:translateY(3px);}
+  .token.correct{background:var(--right); border-color:#1f9a5c; color:#fff; animation:pop .4s;}
+  .token.wrong{background:var(--wrong); border-color:#c43d3d; color:#fff; animation:shake .4s;}
+  .token.locked{pointer-events:none; opacity:.85;}
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+  /* ====== 피드백 / 쿨다운 ====== */
+  .feedback{text-align:center; margin-top:18px; min-height:54px; font-size:22px; font-weight:700;}
+  .feedback.good{color:var(--right);}
+  .feedback.bad{color:var(--wrong);}
+  .cooldown{margin-top:6px; font-size:19px; color:#8a9bad;}
+  .cooldown b{font-family:'Jua',var(--font); font-size:24px; color:var(--wrong);}
+  .nextbtn{margin-top:6px;}
+
+  /* ====== 결과 ====== */
+  .result{text-align:center;}
+  .result .big{font-family:'Jua',var(--font); font-size:60px; margin:4px 0;}
+  .result .line{font-size:22px; margin:8px 0;}
+  .confetti{font-size:46px; letter-spacing:6px; margin:8px 0;}
+  .savestate{font-size:15px; color:#9aabbd; margin-top:6px; min-height:20px;}
+
+  @media (max-width:380px){
+    .token{font-size:24px; padding:12px 16px;}
+    h1{font-size:26px;}
+    .question{font-size:23px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== 입장 ===================== -->
+  <section id="screen-intro">
+    <h1>🔎 누가? 언제? 어디서?</h1>
+    <p class="sub">문장 속 알맞은 말을 찾아보아요</p>
+
+    <div class="field">
+      <label for="name">이름을 적어 주세요</label>
+      <input id="name" type="text" maxlength="10" placeholder="이름" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label>몇 묶음을 풀까요?</label>
+      <div class="choice-row">
+        <div class="choice sel" data-sets="3"><span class="num">3</span>묶음 (15문제)</div>
+        <div class="choice" data-sets="5"><span class="num">5</span>묶음 (25문제)</div>
+      </div>
+    </div>
+
+    <button class="btn" id="startBtn">시작하기 ▶</button>
+  </section>
+
+  <!-- ===================== 퀴즈 ===================== -->
+  <section id="screen-quiz" class="hidden">
+    <div class="topbar">
+      <span class="pill" id="setLabel">1묶음</span>
+      <span class="stars" id="starBar"></span>
+    </div>
+    <div class="progress"><i id="progressBar"></i></div>
+
+    <div class="center"><span class="q-badge" id="qBadge"></span></div>
+    <div class="question" id="questionText"></div>
+    <div class="center">
+      <span class="listen" id="listenBtn">🔊 문장 듣기</span>
+    </div>
+    <div class="sentence" id="sentenceBox"></div>
+    <div class="tokens" id="tokenBox"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <div class="cooldown hidden" id="cooldownBox">조금만 생각해 볼까요? <b id="cooldownNum">4</b>초</div>
+    <button class="btn nextbtn hidden" id="nextBtn">다음 ▶</button>
+  </section>
+
+  <!-- ===================== 결과 ===================== -->
+  <section id="screen-result" class="hidden">
+    <div class="result">
+      <div class="confetti">🎉 ⭐ 🎉</div>
+      <h1 id="resultName">잘했어요!</h1>
+      <div class="big" id="resultStars"></div>
+      <p class="line" id="resultScore"></p>
+      <p class="line" id="resultMsg"></p>
+      <button class="btn" id="againBtn">처음으로 ↺</button>
+      <div class="savestate" id="saveState"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =======================================================================
+   ① 문제 데이터  ─  여기만 고치면 문장을 추가/수정할 수 있습니다.
+   s : 화면에 보여줄 문장 (단문)
+   t : 어절 버튼 배열 (조사 포함, 마침표 제외)
+   q : 학생에게 던지는 질문
+   w : 육하원칙 요소 (who/when/where/what/how)
+   a : t 배열에서 정답 어절의 인덱스(0부터)
+   ======================================================================= */
+const SETS = [
+  /* 1묶음 : 누가 / 무엇을 (2~3어절, 가장 쉬움) */
+  [
+    {s:"민수가 밥을 먹어요.",   t:["민수가","밥을","먹어요"], q:"누가 먹나요?",   w:"who",  a:0},
+    {s:"토끼가 풀을 먹어요.",   t:["토끼가","풀을","먹어요"], q:"무엇을 먹나요?", w:"what", a:1},
+    {s:"아기가 우유를 마셔요.", t:["아기가","우유를","마셔요"], q:"누가 마시나요?", w:"who",  a:0},
+    {s:"누나가 책을 읽어요.",   t:["누나가","책을","읽어요"], q:"무엇을 읽나요?", w:"what", a:1},
+    {s:"강아지가 공을 물어요.", t:["강아지가","공을","물어요"], q:"누가 무나요?",   w:"who",  a:0}
+  ],
+  /* 2묶음 : 어디서 추가 */
+  [
+    {s:"친구가 교실에서 놀아요.",   t:["친구가","교실에서","놀아요"], q:"어디서 노나요?", w:"where", a:1},
+    {s:"엄마가 부엌에서 요리해요.", t:["엄마가","부엌에서","요리해요"], q:"어디서 요리하나요?", w:"where", a:1},
+    {s:"학생이 운동장에서 달려요.", t:["학생이","운동장에서","달려요"], q:"누가 달리나요?", w:"who", a:0},
+    {s:"고양이가 마당에서 자요.",   t:["고양이가","마당에서","자요"], q:"어디서 자나요?", w:"where", a:1},
+    {s:"동생이 방에서 그림을 그려요.", t:["동생이","방에서","그림을","그려요"], q:"무엇을 그리나요?", w:"what", a:2}
+  ],
+  /* 3묶음 : 언제 추가 */
+  [
+    {s:"우리는 아침에 일어나요.", t:["우리는","아침에","일어나요"], q:"언제 일어나나요?", w:"when", a:1},
+    {s:"형이 저녁에 숙제해요.",   t:["형이","저녁에","숙제해요"], q:"언제 숙제하나요?", w:"when", a:1},
+    {s:"아빠가 주말에 쉬어요.",   t:["아빠가","주말에","쉬어요"], q:"언제 쉬나요?", w:"when", a:1},
+    {s:"나는 밤에 잠을 자요.",     t:["나는","밤에","잠을","자요"], q:"무엇을 자나요?", w:"what", a:2},
+    {s:"새가 아침에 노래해요.",   t:["새가","아침에","노래해요"], q:"누가 노래하나요?", w:"who", a:0}
+  ],
+  /* 4묶음 : 4어절 종합 (누가·언제·어디서·무엇을 혼합) */
+  [
+    {s:"누나가 도서관에서 책을 빌려요.", t:["누나가","도서관에서","책을","빌려요"], q:"어디서 빌리나요?", w:"where", a:1},
+    {s:"친구가 어제 영화를 봤어요.",     t:["친구가","어제","영화를","봤어요"], q:"언제 봤나요?", w:"when", a:1},
+    {s:"선생님이 교실에서 칠판을 닦아요.", t:["선생님이","교실에서","칠판을","닦아요"], q:"무엇을 닦나요?", w:"what", a:2},
+    {s:"동생이 공원에서 자전거를 타요.", t:["동생이","공원에서","자전거를","타요"], q:"어디서 타나요?", w:"where", a:1},
+    {s:"엄마가 시장에서 과일을 사요.",   t:["엄마가","시장에서","과일을","사요"], q:"누가 사나요?", w:"who", a:0}
+  ],
+  /* 5묶음 : 어떻게(부사) 추가 */
+  [
+    {s:"거북이가 천천히 걸어요.", t:["거북이가","천천히","걸어요"], q:"어떻게 걷나요?", w:"how", a:1},
+    {s:"토끼가 빨리 뛰어요.",     t:["토끼가","빨리","뛰어요"], q:"어떻게 뛰나요?", w:"how", a:1},
+    {s:"아기가 방긋 웃어요.",     t:["아기가","방긋","웃어요"], q:"어떻게 웃나요?", w:"how", a:1},
+    {s:"친구가 크게 웃어요.",     t:["친구가","크게","웃어요"], q:"누가 웃나요?", w:"who", a:0},
+    {s:"나는 조용히 책을 읽어요.", t:["나는","조용히","책을","읽어요"], q:"어떻게 읽나요?", w:"how", a:1}
+  ]
+];
+
+/* 육하원칙 요소 정보 */
+const W = {
+  who:  {label:"누가",   icon:"🧒", color:"var(--who)"},
+  when: {label:"언제",   icon:"⏰", color:"var(--when)"},
+  where:{label:"어디서", icon:"📍", color:"var(--where)"},
+  what: {label:"무엇을", icon:"🎁", color:"var(--what)"},
+  how:  {label:"어떻게", icon:"✨", color:"var(--how)"}
+};
+
+/* =======================================================================
+   ② 백엔드 설정  ─  GAS 웹앱을 배포한 뒤 아래 URL만 바꿔 넣으세요.
+   비워 두면 기록은 건너뛰고 게임만 작동합니다.
+   ======================================================================= */
+const GAS_URL = "https://script.google.com/macros/s/AKfycby6peNLWxyVP8Ix0d-WFkxxz-2ovCa6MWdUuCkQlHW8VXqBusD7WJePnM2Qtr0EV2mqQg/exec"; // 예: "https://script.google.com/macros/s/AKfy.../exec"
+
+/* ===================== 상태 ===================== */
+let player = "";
+let setCount = 3;
+let queue = [];          // 풀 문제 목록(평탄화)
+let idx = 0;
+let firstTryCorrect = 0; // 첫 시도 정답 수
+let wrongClicks = 0;     // 총 오답 클릭 수
+let triedThisQ = false;  // 이번 문제에서 이미 틀렸는지
+let startTime = 0;
+const COOLDOWN_SEC = 4;
+
+/* ===================== 효과음 (Web Audio) ===================== */
+let actx = null;
+function audio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return actx; }
+function beep(freqs, dur=0.14, type="sine", gain=0.18){
+  const ac = audio(); if(!ac) return;
+  let t = ac.currentTime;
+  freqs.forEach((f,i)=>{
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t+dur); t+=dur*0.9;
+  });
+}
+const sndCorrect = ()=> beep([523,659,784,1046], 0.13, "triangle", 0.2);   // 도미솔도 ↑
+const sndWrong   = ()=> beep([330,247], 0.22, "sine", 0.18);               // 부↓
+const sndFinish  = ()=> beep([523,659,784,1046,784,1046,1318], 0.16, "triangle", 0.2);
+
+/* ===================== 음성 (TTS) ===================== */
+let voiceKo = null;
+function loadVoice(){
+  const vs = speechSynthesis.getVoices();
+  voiceKo = vs.find(v=>/ko/i.test(v.lang)) || null;
+}
+if('speechSynthesis' in window){ loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+function say(text, rate=0.92){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang="ko-KR"; u.rate=rate; u.pitch=1.05;
+  if(voiceKo) u.voice=voiceKo;
+  speechSynthesis.speak(u);
+}
+
+/* ===================== 화면 전환 ===================== */
+const $ = id => document.getElementById(id);
+function show(screen){
+  ["screen-intro","screen-quiz","screen-result"].forEach(s=>$(s).classList.add("hidden"));
+  $(screen).classList.remove("hidden");
+}
+
+/* ===================== 입장 ===================== */
+document.querySelectorAll(".choice").forEach(c=>{
+  c.addEventListener("click",()=>{
+    document.querySelectorAll(".choice").forEach(x=>x.classList.remove("sel"));
+    c.classList.add("sel");
+    setCount = parseInt(c.dataset.sets,10);
+  });
+});
+
+$("startBtn").addEventListener("click",()=>{
+  const nm = $("name").value.trim();
+  if(!nm){ $("name").focus(); $("name").style.borderColor="var(--wrong)"; return; }
+  player = nm;
+  audio(); // 사용자 제스처에서 오디오 컨텍스트 깨우기
+  buildQueue();
+  idx=0; firstTryCorrect=0; wrongClicks=0; startTime=Date.now();
+  show("screen-quiz");
+  renderQuestion();
+});
+
+function buildQueue(){
+  queue = [];
+  for(let i=0;i<setCount;i++){
+    SETS[i].forEach(q => queue.push({...q, set:i+1}));
+  }
+}
+
+/* ===================== 문제 렌더 ===================== */
+let lockTimer = null;
+function renderQuestion(){
+  clearInterval(lockTimer);
+  triedThisQ = false;
+  const q = queue[idx];
+  const info = W[q.w];
+
+  $("setLabel").textContent = q.set + "묶음";
+  $("progressBar").style.width = (idx/queue.length*100) + "%";
+
+  // 별 표시(현재 묶음 안에서의 정답 표시는 단순화: 전체 진행 별)
+  $("starBar").textContent = "⭐".repeat(Math.min(firstTryCorrect,10));
+
+  const badge = $("qBadge");
+  badge.textContent = info.icon + " " + info.label;
+  badge.style.background = info.color;
+
+  $("questionText").textContent = q.q;
+  $("sentenceBox").textContent = q.s;
+
+  // 토큰 버튼
+  const box = $("tokenBox"); box.innerHTML="";
+  q.t.forEach((tok,i)=>{
+    const b = document.createElement("button");
+    b.className="token"; b.textContent=tok; b.type="button";
+    b.addEventListener("click",()=>onPick(i,b));
+    box.appendChild(b);
+  });
+
+  $("feedback").textContent=""; $("feedback").className="feedback";
+  $("cooldownBox").classList.add("hidden");
+  $("nextBtn").classList.add("hidden");
+
+  // 문장 자동 읽어주기
+  setTimeout(()=>say(q.s), 250);
+}
+
+/* ===================== 정답/오답 처리 ===================== */
+function onPick(i, btn){
+  const q = queue[idx];
+  if(i === q.a){
+    // 정답
+    btn.classList.add("correct");
+    lockAll(true);
+    if(!triedThisQ) firstTryCorrect++;
+    sndCorrect();
+    const msgs=["잘했어요!","정답이에요!","최고예요!","멋져요!"];
+    const m=msgs[Math.floor(Math.random()*msgs.length)];
+    $("feedback").textContent="🌟 "+m; $("feedback").className="feedback good";
+    say(m);
+    $("starBar").textContent = "⭐".repeat(Math.min(firstTryCorrect,10));
+    // 잠시 후 다음
+    setTimeout(nextQuestion, 1100);
+  }else{
+    // 오답 → 생각하는 시간 (전체 잠금 + 카운트다운)
+    triedThisQ = true; wrongClicks++;
+    btn.classList.add("wrong");
+    sndWrong();
+    const hint = hintFor(q.w);
+    $("feedback").textContent="🤔 다시 한 번 보아요"; $("feedback").className="feedback bad";
+    say(hint, 0.9);
+    startCooldown(btn, hint);
+  }
+}
+
+function hintFor(w){
+  return ({
+    who:"누가 그랬는지 찾아보아요.",
+    when:"언제 그랬는지 찾아보아요.",
+    where:"어디에서 그랬는지 찾아보아요.",
+    what:"무엇을 그랬는지 찾아보아요.",
+    how:"어떻게 그랬는지 찾아보아요."
+  })[w] || "다시 생각해 보아요.";
+}
+
+function lockAll(on){
+  document.querySelectorAll(".token").forEach(t=>t.classList.toggle("locked",on));
+}
+
+function startCooldown(wrongBtn, hint){
+  lockAll(true);                       // 모든 버튼 잠금 → 막 누르기 차단
+  const box=$("cooldownBox"), num=$("cooldownNum");
+  let left=COOLDOWN_SEC; num.textContent=left;
+  box.classList.remove("hidden");
+  clearInterval(lockTimer);
+  lockTimer=setInterval(()=>{
+    left--; num.textContent=left;
+    if(left<=0){
+      clearInterval(lockTimer);
+      box.classList.add("hidden");
+      // 오답 버튼만 원상복구하고 다시 풀 수 있게
+      wrongBtn.classList.remove("wrong");
+      lockAll(false);
+      $("feedback").textContent="천천히 다시 골라 보아요 😊";
+      $("feedback").className="feedback";
+    }
+  },1000);
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx>=queue.length){ finish(); return; }
+  renderQuestion();
+}
+
+/* ===================== 결과 ===================== */
+function finish(){
+  $("progressBar").style.width="100%";
+  show("screen-result");
+  sndFinish();
+  const total=queue.length;
+  const stars=firstTryCorrect;
+  $("resultName").textContent = player + " 참 잘했어요!";
+  $("resultStars").textContent = "⭐".repeat(Math.min(stars,total)) || "🌱";
+  $("resultScore").textContent = `한 번에 맞힌 문제 : ${stars} / ${total}`;
+  let msg = stars===total ? "완벽해요! 모두 한 번에 맞혔어요!"
+          : stars>=total*0.6 ? "아주 잘했어요! 다음에 또 도전해요!"
+          : "끝까지 풀었어요! 정말 멋져요!";
+  $("resultMsg").textContent = msg;
+  say(player+" 참 잘했어요!");
+  sendResult();
+}
+
+$("againBtn").addEventListener("click",()=>{
+  $("name").value=player;
+  show("screen-intro");
+});
+
+/* ===================== GAS 기록 ===================== */
+function sendResult(){
+  const state=$("saveState");
+  if(!GAS_URL){ state.textContent=""; return; }
+  const elapsed=Math.round((Date.now()-startTime)/1000);
+  const payload={
+    name:player,
+    sets:setCount,
+    total:queue.length,
+    firstTryCorrect:firstTryCorrect,
+    wrongClicks:wrongClicks,
+    elapsedSec:elapsed
+  };
+  state.textContent="기록 저장 중…";
+  fetch(GAS_URL,{
+    method:"POST",
+    mode:"no-cors",                                   // GitHub Pages → GAS CORS 회피
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(payload)
+  }).then(()=>{ state.textContent="기록을 저장했어요 ✅"; })
+    .catch(()=>{ state.textContent="기록 저장에 실패했어요 (인터넷 확인)"; });
+}
+
+/* 듣기 버튼 */
+$("listenBtn").addEventListener("click",()=>say(queue[idx].s));
+</script>
+</body>
+</html>
